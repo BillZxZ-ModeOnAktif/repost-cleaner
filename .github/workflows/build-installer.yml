@@ -3,7 +3,8 @@ name: Build Windows installer
 on:
   workflow_dispatch:        # tombol "Run workflow" di tab Actions
   push:
-    tags: ["v*"]            # membuat Release otomatis saat ada tag, mis. v1.0.0
+    branches: [main]        # build otomatis setiap ada perubahan di main
+    tags: ["v*"]
 
 permissions:
   contents: write
@@ -60,8 +61,11 @@ jobs:
           name: RepostCleaner-Setup
           path: installer/Output/*.exe
 
-      - name: Publish GitHub Release (only for tags)
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish GitHub Release (installer for download)
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          name: Repost Cleaner v${{ env.VERSION }}
+          body: "Download **RepostCleaner-Setup-${{ env.VERSION }}.exe**, jalankan, lalu Next - Install - Finish."
           files: installer/Output/*.exe
