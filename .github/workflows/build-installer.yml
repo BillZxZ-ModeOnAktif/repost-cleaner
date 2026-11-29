@@ -1,0 +1,67 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:        # tombol "Run workflow" di tab Actions
+  push:
+    tags: ["v*"]            # membuat Release otomatis saat ada tag, mis. v1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      REPOST_CLEANER_NO_THUMBS: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Automated tests (hasil ditampilkan, tidak memblokir build)
+        continue-on-error: true
+        run: python -m pytest --ignore=tests/test_integration_playwright.py
+
+      - name: Build RepostCleaner.exe (PyInstaller)
+        run: pyinstaller RepostCleaner.spec --noconfirm --clean
+
+      - name: Smoke-test the built EXE
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\dist\RepostCleaner\RepostCleaner.exe" `
+                 -ArgumentList "--smoke","--data-dir","$env:RUNNER_TEMP\rc_smoke" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Built EXE failed to start (exit code $($p.ExitCode))" }
+
+      - name: Read app version
+        shell: pwsh
+        run: |
+          $v = python -c "from config.settings import APP_VERSION; print(APP_VERSION)"
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" installer\RepostCleaner.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RepostCleaner-Setup
+          path: installer/Output/*.exe
+
+      - name: Publish GitHub Release (only for tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installer/Output/*.exe
