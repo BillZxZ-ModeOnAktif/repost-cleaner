@@ -117,3 +117,11 @@ def test_csv_sanitiser():
     assert sanitize_csv_cell("@x") == "'@x"
     assert sanitize_csv_cell("ok") == "ok"
     assert sanitize_csv_cell(None) == ""
+
+
+def test_username_setting_is_sanitised():
+    from config.settings import Settings
+
+    assert Settings(tiktok_username="  @My.Name_1 ").tiktok_username == "My.Name_1"
+    assert Settings(tiktok_username="bad name/../x").tiktok_username == ""
+    assert Settings(tiktok_username="a" * 65).tiktok_username == ""

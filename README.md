@@ -12,7 +12,9 @@ Aplikasi desktop Windows (Python + PySide6 + Playwright) untuk membantu Anda men
 
 ## Cara kerja singkat
 
-1. **Open Browser** → jendela Edge/Chrome terbuka. **Anda login sendiri** ke TikTok (aplikasi tidak pernah melihat password).
+1. **Open Browser** → jendela Edge/Chrome terbuka. **Anda login sendiri** ke TikTok (aplikasi tidak pernah melihat password). Login cukup **sekali**; setelah itu tersimpan di profil aplikasi ini. Tips: login dengan QR code / nomor HP / email (login lewat Google sering ditolak di browser yang dikendalikan program). Login terdeteksi otomatis lewat keberadaan cookie sesi (hanya nama cookie yang dicek). Jika nama pengguna tidak terbaca, isi **TikTok username** di Settings.
+
+> Catatan: aplikasi tidak bisa memakai browser default Anda yang sudah login. Chrome/Edge 136+ memblokir kendali otomatis pada profil default, dan menyalin cookie dari profil asli melanggar aturan keamanan aplikasi ini.
 2. **Check Login** → **Capability Check** (opsional, sangat disarankan) → **Start Scan** (hanya membaca).
 3. Di **Repost Manager** pilih item → **Remove Selected…** → dialog konfirmasi → diproses **satu per satu** dengan jeda acak.
 4. Setiap hasil **diverifikasi dari tampilan halaman** (halaman dibuka ulang dan menu Share dibaca). Klik saja tidak dianggap berhasil.

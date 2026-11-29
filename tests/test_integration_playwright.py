@@ -188,3 +188,61 @@ def test_closing_the_browser_mid_session_gives_a_clear_error(stack):
     svc.close_browser().result(30)
     assert svc.check_login().result(30) is None
     assert any("not open" in r["message"].lower() for r in svc.db.list_activity())
+
+
+def test_login_detected_by_session_cookie_when_layout_is_unrecognised(stack):
+    site, svc, driver = stack
+    site.state.hide_nav = True                           # neither login button nor profile link is findable
+    svc.open_browser().result(30)
+    bm = svc.browser
+    assert run_on_loop(svc, bm.has_session()) is True    # cookie name 'sessionid' is present
+    assert svc.check_login().result(30) is True
+
+
+def test_no_cookie_and_unrecognised_layout_is_not_logged_in(stack):
+    site, svc, driver = stack
+    site.state.logged_in = False
+    site.state.hide_nav = True
+    svc.open_browser().result(30)
+    assert run_on_loop(svc, svc.browser.has_session()) is False
+    assert svc.check_login().result(30) is False
+
+
+def test_username_fallback_from_settings_when_profile_link_missing(stack):
+    site, svc, driver = stack
+    site.state.hide_nav = True
+    svc._settings.tiktok_username = "me"
+    svc.open_browser().result(30)
+    assert run_on_loop(svc, driver.open_own_profile()) == "me"
+    svc.start_scan().result(60)
+    wait_idle(svc)
+    assert {r.video_id for r in svc.db.list_reposts()} == set(site.state.ids)
+
+
+def test_missing_username_gives_actionable_message(stack):
+    from core.errors import NotLoggedIn
+
+    site, svc, driver = stack
+    site.state.hide_nav = True
+    svc.open_browser().result(30)
+    with pytest.raises(NotLoggedIn) as e:
+        run_on_loop(svc, driver.open_own_profile())
+    assert "Settings" in str(e.value)
+
+
+def test_watcher_reports_login_when_cookie_appears(stack, monkeypatch):
+    import core.browser_manager as bmod
+
+    monkeypatch.setattr(bmod, "WATCH_INTERVAL", 0.2)
+    site, svc, driver = stack
+    seen = []
+    svc.browser._emitter = svc.emitter                      # the stack fixture builds the manager without one
+    svc.emitter.subscribe(lambda e: seen.append(e))
+    site.state.logged_in = False
+    svc.open_browser().result(30)
+    site.state.logged_in = True
+    run_on_loop(svc, svc.browser._page.reload())          # user finishes logging in; browser receives the cookie
+    end = time.time() + 5
+    while time.time() < end and not any(e.data.get("logged_in") is True for e in seen):
+        time.sleep(0.1)
+    assert any(e.data.get("logged_in") is True for e in seen)

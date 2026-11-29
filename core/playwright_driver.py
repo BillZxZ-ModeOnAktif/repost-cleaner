@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import re
 from typing import Any, Callable, Dict, List, Optional
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 from config.selectors import DEFAULT_BLOCKERS, DEFAULT_SELECTORS
 from config.settings import Settings
@@ -121,10 +121,13 @@ class PlaywrightDriver:
         try:
             await either.wait_for(state="visible", timeout=self._timeout_ms())
         except PlaywrightTimeout:
-            return False
+            # Neither marker found (page layout may differ): fall back on the session cookie.
+            return await self._browser.has_session()
+        if await self._visible_now("nav_profile"):
+            return True
         if await self._visible_now("login_button"):
             return False
-        return await self._visible_now("nav_profile")
+        return await self._browser.has_session()
 
     async def is_logged_in(self) -> bool:
         page = await self._p()
@@ -136,19 +139,36 @@ class PlaywrightDriver:
         await page.reload(wait_until="domcontentloaded")
         return await self._login_state()
 
+    async def _find_username(self) -> str:
+        """Username from the profile link, else the Settings field, else the current page URL."""
+        nav = await self._visible("nav_profile", 3000)
+        if nav is not None:
+            href = (await nav.get_attribute("href") or "").split("?")[0]
+            m = _PROFILE_HREF.search(href)
+            if m:
+                return m.group(1)
+        configured = self._settings().tiktok_username
+        if configured:
+            return configured
+        page = await self._p()
+        path = urlparse(page.url).path
+        m = _PROFILE_HREF.search(path)
+        if m:
+            return m.group(1)
+        return ""
+
     async def open_own_profile(self) -> str:
         page = await self._p()
-        nav = await self._visible("nav_profile", 3000)
-        if nav is None:
+        username = await self._find_username()
+        if not username:
             await page.goto(self._browser.base_url, wait_until="domcontentloaded")
-            nav = await self._visible("nav_profile")
-        if nav is None:
-            raise NotLoggedIn("Could not find your profile link. Are you logged in?")
-        href = await nav.get_attribute("href") or ""
-        m = _PROFILE_HREF.search(href.split("?")[0])
-        if not m:
-            raise NotLoggedIn("Profile link did not contain a username.")
-        self._username = m.group(1)
+            username = await self._find_username()
+        if not username:
+            raise NotLoggedIn(
+                "Could not read your username from the page. Enter your TikTok username "
+                "in Settings (field 'TikTok username'), then try again."
+            )
+        self._username = username
         await page.goto(urljoin(self._browser.base_url, f"@{self._username}"), wait_until="domcontentloaded")
         await self._settle(1000)
         return self._username

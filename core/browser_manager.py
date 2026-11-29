@@ -6,6 +6,7 @@ Installed Edge/Chrome is used by default so no browser has to be bundled.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import shutil
 from pathlib import Path
@@ -19,6 +20,11 @@ _log = logging.getLogger("repostcleaner.browser")
 
 # settings key -> Playwright "channel" (None = Playwright's bundled Chromium)
 CHANNELS = {"msedge": "msedge", "chrome": "chrome", "chromium": None}
+
+# Cookie NAMES that indicate a signed-in TikTok session. Only the names are
+# looked at; cookie values are never read, logged, stored or sent anywhere.
+SESSION_COOKIE_NAMES = frozenset({"sessionid", "sessionid_ss", "sid_tt", "sid_guard"})
+WATCH_INTERVAL = 2.0
 
 
 async def _default_starter() -> Any:
@@ -47,6 +53,8 @@ class BrowserManager:
         self._pw: Any = None
         self._context: Any = None
         self._page: Any = None
+        self._watcher: Optional["asyncio.Task[None]"] = None
+        self._session_seen = False
 
     # ----------------------------------------------------------------- state
     @property
@@ -91,7 +99,35 @@ class BrowserManager:
             await self._page.goto(self.base_url, wait_until="domcontentloaded")
         except Exception as exc:  # network hiccup: the browser is still usable
             _log.warning("initial navigation failed: %s", exc)
+        self._session_seen = False
+        self._watcher = asyncio.ensure_future(self._watch_session())
         self._emit(running=True, message="Browser opened. Log in to TikTok in that window.")
+
+    async def has_session(self) -> bool:
+        """True if the profile holds a TikTok session cookie (checks cookie names only)."""
+        ctx = self._context
+        if ctx is None:
+            return False
+        try:
+            cookies = await ctx.cookies()
+        except Exception:
+            return False
+        return any(c.get("name") in SESSION_COOKIE_NAMES for c in cookies)
+
+    async def _watch_session(self) -> None:
+        """Tell the UI as soon as the user finishes logging in (cookie appears)."""
+        try:
+            while self._context is not None:
+                await asyncio.sleep(WATCH_INTERVAL)
+                present = await self.has_session()
+                if present != self._session_seen and self._context is not None:
+                    self._session_seen = present
+                    if present:
+                        self._emit(running=True, logged_in=True, message="Login detected. You can start a scan now.")
+                    else:
+                        self._emit(running=True, logged_in=False, message="Logged out.")
+        except asyncio.CancelledError:
+            pass
 
     def _on_context_closed(self) -> None:
         # The user closed the browser window themselves.
@@ -100,6 +136,9 @@ class BrowserManager:
         self._emit(running=False, logged_in=None, message="Browser was closed.")
 
     async def _teardown(self) -> None:
+        watcher, self._watcher = self._watcher, None
+        if watcher is not None and watcher is not asyncio.current_task():
+            watcher.cancel()
         ctx, pw = self._context, self._pw
         self._context = None
         self._page = None

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
@@ -15,7 +16,7 @@ from typing import Any, Dict, Optional
 
 APP_NAME = "Repost Cleaner"
 APP_ID = "RepostCleaner"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 TIKTOK_HOME = "https://www.tiktok.com/"
 
 # key -> label shown in the UI. "chromium" is the browser bundled with Playwright.
@@ -25,6 +26,8 @@ BROWSER_CHOICES: Dict[str, str] = {
     "chromium": "Chromium (Playwright)",
 }
 THEME_CHOICES: Dict[str, str] = {"dark": "Dark", "light": "Light"}
+
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
 
 # Hard floors so a settings file cannot be edited into hammering TikTok.
 MIN_SCAN_DELAY = 0.8
@@ -98,6 +101,8 @@ def get_paths(root: Optional[Path] = None) -> AppPaths:
 class Settings:
     browser: str = ""
     theme: str = "dark"
+    # Optional fallback when the profile link cannot be read from the page (a public name, not a secret)
+    tiktok_username: str = ""
     # Scan behaviour
     scan_delay_min: float = 1.5
     scan_delay_max: float = 3.0
@@ -121,6 +126,8 @@ class Settings:
             self.browser = default_browser()
         if self.theme not in THEME_CHOICES:
             self.theme = "dark"
+        name = str(self.tiktok_username or "").strip().lstrip("@").strip()
+        self.tiktok_username = name if USERNAME_RE.match(name) else ""
         self.scan_delay_min = max(MIN_SCAN_DELAY, float(self.scan_delay_min))
         self.scan_delay_max = max(self.scan_delay_min, float(self.scan_delay_max))
         self.process_delay_min = max(MIN_PROCESS_DELAY, float(self.process_delay_min))

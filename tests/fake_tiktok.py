@@ -18,6 +18,7 @@ DECOY_IDS = ["1111111111111111111", "1111111111111111112"]   # the user's own vi
 class State:
     def __init__(self, n: int = 14):
         self.logged_in = True
+        self.hide_nav = False                  # layout the default selectors do not recognise
         self.has_repost_tab = True
         self.ids: List[str] = [str(8000000000000000000 + i) for i in range(n)]
         self.reposted: Dict[str, bool] = {i: True for i in self.ids}
@@ -72,10 +73,14 @@ class FakeTikTok:
                 self.send_response(code)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(data)))
+                if state.logged_in:
+                    self.send_header("Set-Cookie", "sessionid=fake; Path=/")
                 self.end_headers()
                 self.wfile.write(data)
 
             def _nav(self) -> str:
+                if state.hide_nav:
+                    return ""
                 if state.logged_in:
                     return '<a data-e2e="nav-profile" href="/@me">Profile</a>'
                 return '<button data-e2e="top-login-button">Log in</button>'

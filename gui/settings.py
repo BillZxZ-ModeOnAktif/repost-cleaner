@@ -7,6 +7,7 @@ from typing import Callable, Optional
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QLineEdit,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
@@ -92,6 +93,11 @@ class SettingsPage(QWidget):
         _row(f, "Browser", self.browser)
         _row(f, "", make_label("Changing the browser takes effect the next time you open it.", "small"))
         _row(f, "Theme", self.theme)
+        self.username = QLineEdit()
+        self.username.setMinimumWidth(260)
+        self.username.setPlaceholderText("optional, e.g. myname (without @)")
+        _row(f, "TikTok username", self.username)
+        _row(f, "", make_label("Only used if the app cannot read your profile link from the page. Not a password.", "small"))
         root.addWidget(g)
 
         # ---- scan
@@ -184,6 +190,7 @@ class SettingsPage(QWidget):
         s = self.service.settings
         self.browser.setCurrentIndex(max(0, self.browser.findData(s.browser)))
         self.theme.setCurrentIndex(max(0, self.theme.findData(s.theme)))
+        self.username.setText(s.tiktok_username)
         self.scan_min.setValue(s.scan_delay_min)
         self.scan_max.setValue(s.scan_delay_max)
         self.idle_rounds.setValue(s.scan_max_idle_rounds)
@@ -198,6 +205,7 @@ class SettingsPage(QWidget):
         new = Settings(
             browser=self.browser.currentData(),
             theme=self.theme.currentData(),
+            tiktok_username=self.username.text(),
             scan_delay_min=self.scan_min.value(),
             scan_delay_max=self.scan_max.value(),
             scan_max_idle_rounds=self.idle_rounds.value(),
