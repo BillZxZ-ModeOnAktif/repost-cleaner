@@ -141,7 +141,7 @@ class AppService:
         async def go() -> None:
             try:
                 await self.browser.start()
-                self.emitter.emit(EventKind.BROWSER_STATUS, running=True, message="Browser open. Log in to TikTok yourself in that window.")
+                self.emitter.emit(EventKind.BROWSER_STATUS, running=True, message="Browser open. Log in yourself with the QR code (scan from the TikTok phone app). Avoid repeated password attempts.")
                 self.log.info("browser", "Browser opened. Log in to TikTok yourself in that window.")
             except RepostCleanerError as exc:
                 self.log.error("browser", str(exc))

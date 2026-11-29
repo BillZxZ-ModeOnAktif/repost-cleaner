@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import shutil
+import sys
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
@@ -83,6 +84,10 @@ class BrowserManager:
             )
             if channel:
                 kwargs["channel"] = channel
+            if sys.platform == "win32":
+                # Keep Chromium's sandbox on (Playwright disables it by default, which
+                # makes Edge/Chrome show an "unsupported flag --no-sandbox" warning).
+                kwargs["chromium_sandbox"] = True
             self._context = await self._pw.chromium.launch_persistent_context(**kwargs)
         except Exception as exc:
             await self._teardown()
@@ -101,7 +106,7 @@ class BrowserManager:
             _log.warning("initial navigation failed: %s", exc)
         self._session_seen = False
         self._watcher = asyncio.ensure_future(self._watch_session())
-        self._emit(running=True, message="Browser opened. Log in to TikTok in that window.")
+        self._emit(running=True, message="Browser opened. Log in with the QR code or phone/email (Google login is blocked in automated browsers).")
 
     async def has_session(self) -> bool:
         """True if the profile holds a TikTok session cookie (checks cookie names only)."""
