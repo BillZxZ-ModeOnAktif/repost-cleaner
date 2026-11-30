@@ -14,7 +14,7 @@ for package in ("playwright",):
     binaries += b
     hiddenimports += h
 
-datas += [("assets/icon.ico", "assets"), ("assets/icon.png", "assets")]
+datas += [("assets/icon.ico", "assets"), ("assets/icon.png", "assets"), ("assets/browser_script.js", "assets")]
 
 a = Analysis(
     ["main.py"],

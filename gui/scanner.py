@@ -4,8 +4,9 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QHBoxLayout, QProgressBar, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QProgressBar, QVBoxLayout, QWidget
 
+from core import browser_script
 from core.models import ScanResult
 from gui.bridge import AppBridge
 from gui.widgets import Card, PageHeader, make_button, make_label
@@ -24,8 +25,34 @@ class ScanPage(QWidget):
         root.setSpacing(16)
         root.addWidget(PageHeader("Scan Reposts", "Reads your own Reposts tab on TikTok Web. A scan is read-only: it never changes anything."))
 
+        quick = Card()
+        quick.layout_.addWidget(make_label("Quick mode: use your normal browser (recommended if login fails here)", "section"))
+        quick.layout_.addWidget(
+            make_label(
+                "TikTok can block login inside the app's own browser window. This mode runs in <b>your default browser</b>, "
+                "where you are already logged in. The app never touches that browser's cookies.<br>"
+                "1. Click <b>Open TikTok in my browser</b>, open your <b>profile → Reposts</b> tab.<br>"
+                "2. Click <b>Copy script</b>.<br>"
+                "3. Press <b>F12</b> → <b>Console</b>. If Chrome asks, type <b>allow pasting</b> and Enter. Paste (Ctrl+V), Enter.<br>"
+                "4. A small panel appears at the bottom right: press <b>Start</b>. It verifies every removal and stops by itself on a captcha or limit.",
+                "muted",
+                wrap=True,
+            )
+        )
+        qrow = QHBoxLayout()
+        self.quick_open_btn = make_button("Open TikTok in my browser", "primary")
+        self.quick_copy_btn = make_button("Copy script", "primary")
+        self.quick_msg = make_label("", "small")
+        qrow.addWidget(self.quick_open_btn)
+        qrow.addWidget(self.quick_copy_btn)
+        qrow.addWidget(self.quick_msg, 1)
+        quick.layout_.addLayout(qrow)
+        root.addWidget(quick)
+        self.quick_open_btn.clicked.connect(self._quick_open)
+        self.quick_copy_btn.clicked.connect(self._quick_copy)
+
         steps = Card()
-        steps.layout_.addWidget(make_label("How it works", "section"))
+        steps.layout_.addWidget(make_label("How it works (app browser mode)", "section"))
         steps.layout_.addWidget(
             make_label(
                 "1. Click <b>Open Browser</b> and log in to TikTok yourself in that window (the app never sees your password).<br>"
@@ -82,6 +109,19 @@ class ScanPage(QWidget):
         bridge.task_finished.connect(self.on_finished)
         bridge.state_changed.connect(lambda s, t: self._set_busy(s))
         self._set_busy("idle")
+
+    def _quick_open(self) -> None:
+        ok = browser_script.open_in_default_browser()
+        self.quick_msg.setText("Opened in your default browser." if ok else "Could not open the browser. Open tiktok.com yourself.")
+
+    def _quick_copy(self) -> None:
+        try:
+            text = browser_script.load_script()
+        except OSError as exc:
+            self.quick_msg.setText(f"Script file not found: {exc}")
+            return
+        QApplication.clipboard().setText(text)
+        self.quick_msg.setText("Script copied. Paste it into the browser Console (F12).")
 
     def _start_scan(self) -> None:
         self.status_label.setText("Scanning…")

@@ -14,6 +14,8 @@ Aplikasi desktop Windows (Python + PySide6 + Playwright) untuk membantu Anda men
 
 1. **Open Browser** → jendela Edge/Chrome terbuka. **Anda login sendiri** ke TikTok (aplikasi tidak pernah melihat password). Login cukup **sekali**; setelah itu tersimpan di profil aplikasi ini. Tips: login dengan QR code / nomor HP / email (login lewat Google sering ditolak di browser yang dikendalikan program). Login terdeteksi otomatis lewat keberadaan cookie sesi (hanya nama cookie yang dicek). Jika nama pengguna tidak terbaca, isi **TikTok username** di Settings.
 
+> **Mode Cepat (v1.1):** di halaman *Scan Reposts* ada kartu "Quick mode". Aplikasi membuka TikTok di browser default Anda (yang sudah login) dan menyalin script ke clipboard; Anda menempelnya di Console (F12). Script hanya menekan tombol "Remove repost" yang terlihat, memverifikasi tiap hasil, dan berhenti sendiri saat captcha/pembatasan. Script diuji pada halaman tiruan, belum pada tiktok.com asli.
+
 > Catatan: aplikasi tidak bisa memakai browser default Anda yang sudah login. Chrome/Edge 136+ memblokir kendali otomatis pada profil default, dan menyalin cookie dari profil asli melanggar aturan keamanan aplikasi ini.
 2. **Check Login** → **Capability Check** (opsional, sangat disarankan) → **Start Scan** (hanya membaca).
 3. Di **Repost Manager** pilih item → **Remove Selected…** → dialog konfirmasi → diproses **satu per satu** dengan jeda acak.

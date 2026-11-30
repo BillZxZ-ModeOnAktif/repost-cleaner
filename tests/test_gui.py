@@ -277,3 +277,16 @@ def test_light_theme_applies(qapp):
     apply_theme(qapp, "light")
     assert "#f4f5f9" in qapp.styleSheet()
     apply_theme(qapp, "dark")
+
+
+def test_quick_mode_copies_script_and_opens_default_browser(win, monkeypatch):
+    from core import browser_script
+
+    opened = []
+    monkeypatch.setattr(browser_script, "open_in_default_browser", lambda url=browser_script.TIKTOK_URL: opened.append(url) or True)
+    page = win.scan_page
+    page.quick_copy_btn.click()
+    assert "Repost Cleaner" in QApplication.clipboard().text()
+    assert "fetch(" not in QApplication.clipboard().text()       # the script makes no network calls
+    page.quick_open_btn.click()
+    assert opened == [browser_script.TIKTOK_URL]

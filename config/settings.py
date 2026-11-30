@@ -16,7 +16,7 @@ from typing import Any, Dict, Optional
 
 APP_NAME = "Repost Cleaner"
 APP_ID = "RepostCleaner"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.1.0"
 TIKTOK_HOME = "https://www.tiktok.com/"
 
 # key -> label shown in the UI. "chromium" is the browser bundled with Playwright.
