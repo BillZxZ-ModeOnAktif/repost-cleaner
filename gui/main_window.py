@@ -3,7 +3,10 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from PySide6.QtCore import Qt
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -25,7 +28,9 @@ from gui.history import HistoryPage
 from gui.repost_manager import ConfirmRemovalDialog, RepostManagerPage
 from gui.scanner import ScanPage
 from gui.settings import SettingsPage
+from core import updater
 from gui.theme import apply_theme
+from gui.updates import UpdateController
 from gui.widgets import FadeStack, make_button, make_label
 
 NAV = ["Dashboard", "Scan Reposts", "Repost Manager", "Activity History", "Settings", "About"]
@@ -94,6 +99,23 @@ class MainWindow(QWidget):
         wrap.addWidget(self.banner)
         cl.addLayout(wrap)
 
+        self.update_banner = QFrame()
+        self.update_banner.setObjectName("Banner")
+        ul = QHBoxLayout(self.update_banner)
+        ul.setContentsMargins(16, 10, 16, 10)
+        self.update_label = make_label("", wrap=True)
+        self.update_btn = make_button("Update now", "primary")
+        self.update_later = make_button("Later")
+        ul.addWidget(self.update_label, 1)
+        ul.addWidget(self.update_btn)
+        ul.addWidget(self.update_later)
+        self.update_banner.setVisible(False)
+        uwrap = QVBoxLayout()
+        uwrap.setContentsMargins(28, 14, 28, 0)
+        uwrap.addWidget(self.update_banner)
+        cl.addLayout(uwrap)
+        self._update_info = None
+
         self.stack = FadeStack()
         self.dashboard = DashboardPage(self.bridge)
         self.scan_page = ScanPage(self.bridge)
@@ -122,6 +144,64 @@ class MainWindow(QWidget):
         self.banner_btn.clicked.connect(self._banner_action)
         self.banner_dismiss.clicked.connect(self._hide_banner)
         self._banner_mode = ""
+
+        # ---- updates (anonymous GET to GitHub Releases; installs only after the user clicks)
+        self.updates = UpdateController(self.service.paths.root, parent=self)
+        self.updates.available.connect(self._on_update_available)
+        self.updates.up_to_date.connect(lambda: self._update_msg("You are on the latest version.", False))
+        self.updates.failed.connect(lambda m: self._update_msg(m, False))
+        self.updates.progress.connect(self._on_update_progress)
+        self.updates.ready.connect(self._on_update_ready)
+        self.update_btn.clicked.connect(self._start_update)
+        self.update_later.clicked.connect(lambda: self.update_banner.setVisible(False))
+        self.about.check_requested.connect(self._manual_update_check)
+        self._manual_check = False
+        if self.service.settings.auto_check_updates:
+            QTimer.singleShot(3000, self.updates.check)
+
+    # --------------------------------------------------------------- updates
+    def _manual_update_check(self) -> None:
+        self._manual_check = True
+        self.about.set_update_status("Checking…")
+        self.updates.check()
+
+    def _update_msg(self, text: str, show_banner: bool) -> None:
+        if self._manual_check:
+            self.about.set_update_status(text)
+        self._manual_check = False
+
+    def _on_update_available(self, info) -> None:
+        self._update_info = info
+        self._manual_check = False
+        self.about.set_update_status(f"Version {info.version} is available.")
+        self.update_label.setText(f"<b>Version {info.version} is available.</b> The installer is verified before it is run.")
+        self.update_btn.setEnabled(True)
+        self.update_banner.setVisible(True)
+
+    def _start_update(self) -> None:
+        if self.service.controller.is_active:
+            QMessageBox.information(self, "Task running", "Finish or stop the running task first, then update.")
+            return
+        self.update_btn.setEnabled(False)
+        self.update_label.setText("Downloading update… 0%")
+        self.updates.download(self._update_info)
+
+    def _on_update_progress(self, done: int, total: int) -> None:
+        pct = int(done * 100 / total) if total else 0
+        self.update_label.setText(f"Downloading update… {pct}%")
+
+    def _on_update_ready(self, path) -> None:
+        if sys.platform != "win32":
+            self.update_label.setText(f"Update downloaded and verified: {path}. Run it to install.")
+            return
+        self.update_label.setText("Installing… the app will restart.")
+        try:
+            updater.launch_installer(Path(path), Path(sys.executable) if getattr(sys, "frozen", False) else None)
+        except Exception as exc:
+            self.update_label.setText(f"Could not start the installer: {exc}")
+            self.update_btn.setEnabled(True)
+            return
+        self.close()
 
     # ------------------------------------------------------------ navigation
     def go_to(self, name: str) -> None:

@@ -16,6 +16,8 @@ Aplikasi desktop Windows (Python + PySide6 + Playwright) untuk membantu Anda men
 
 > **Mode Cepat (v1.1):** di halaman *Scan Reposts* ada kartu "Quick mode". Aplikasi membuka TikTok di browser default Anda (yang sudah login) dan menyalin script ke clipboard; Anda menempelnya di Console (F12). Script hanya menekan tombol "Remove repost" yang terlihat, memverifikasi tiap hasil, dan berhenti sendiri saat captcha/pembatasan. Script diuji pada halaman tiruan, belum pada tiktok.com asli.
 
+> **Update otomatis (v1.2):** saat dibuka, aplikasi mengecek versi baru di GitHub Releases (permintaan anonim, tidak ada data Anda yang dikirim). Jika ada, muncul tombol *Update now*; installer diunduh, diverifikasi SHA-256, lalu dipasang diam-diam dan aplikasi dibuka lagi. Repo harus tetap **Public** agar pengecekan ini berfungsi.
+
 > Catatan: aplikasi tidak bisa memakai browser default Anda yang sudah login. Chrome/Edge 136+ memblokir kendali otomatis pada profil default, dan menyalin cookie dari profil asli melanggar aturan keamanan aplikasi ini.
 2. **Check Login** → **Capability Check** (opsional, sangat disarankan) → **Start Scan** (hanya membaca).
 3. Di **Repost Manager** pilih item → **Remove Selected…** → dialog konfirmasi → diproses **satu per satu** dengan jeda acak.

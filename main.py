@@ -42,6 +42,8 @@ def main(argv: list[str] | None = None) -> int:
 
     service = AppService(paths)
     apply_theme(app, service.settings.theme)
+    if args.smoke:
+        service.settings.auto_check_updates = False
     window = MainWindow(service)
     window.show()
     if args.smoke:

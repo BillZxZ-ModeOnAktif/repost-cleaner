@@ -6,6 +6,7 @@ from typing import Callable, Optional
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QLineEdit,
     QDoubleSpinBox,
@@ -98,6 +99,8 @@ class SettingsPage(QWidget):
         self.username.setPlaceholderText("optional, e.g. myname (without @)")
         _row(f, "TikTok username", self.username)
         _row(f, "", make_label("Only used if the app cannot read your profile link from the page. Not a password.", "small"))
+        self.auto_update = QCheckBox("Check for updates when the app starts")
+        _row(f, "Updates", self.auto_update)
         root.addWidget(g)
 
         # ---- scan
@@ -191,6 +194,7 @@ class SettingsPage(QWidget):
         self.browser.setCurrentIndex(max(0, self.browser.findData(s.browser)))
         self.theme.setCurrentIndex(max(0, self.theme.findData(s.theme)))
         self.username.setText(s.tiktok_username)
+        self.auto_update.setChecked(s.auto_check_updates)
         self.scan_min.setValue(s.scan_delay_min)
         self.scan_max.setValue(s.scan_delay_max)
         self.idle_rounds.setValue(s.scan_max_idle_rounds)
@@ -206,6 +210,7 @@ class SettingsPage(QWidget):
             browser=self.browser.currentData(),
             theme=self.theme.currentData(),
             tiktok_username=self.username.text(),
+            auto_check_updates=self.auto_update.isChecked(),
             scan_delay_min=self.scan_min.value(),
             scan_delay_max=self.scan_max.value(),
             scan_max_idle_rounds=self.idle_rounds.value(),

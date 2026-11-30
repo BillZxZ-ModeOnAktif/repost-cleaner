@@ -290,3 +290,16 @@ def test_quick_mode_copies_script_and_opens_default_browser(win, monkeypatch):
     assert "fetch(" not in QApplication.clipboard().text()       # the script makes no network calls
     page.quick_open_btn.click()
     assert opened == [browser_script.TIKTOK_URL]
+
+
+def test_update_banner_appears_and_manual_check_reports(win):
+    from core.updater import UpdateInfo
+
+    win.updates._check = lambda current: UpdateInfo("9.9.9", "https://x", 1, "0" * 64)
+    win.about.check_requested.emit()
+    end = time.time() + 3
+    while time.time() < end and win.update_banner.isHidden():
+        pump(50)
+    assert not win.update_banner.isHidden()
+    assert "9.9.9" in win.update_label.text()
+    assert "9.9.9" in win.about.update_status.text()

@@ -34,6 +34,7 @@ def fast_settings(**overrides: Any) -> Settings:
     s.process_delay_min = s.process_delay_max = 0.0
     s.scan_max_idle_rounds = 2
     s.post_click_wait = 0.0
+    s.auto_check_updates = False        # tests must never touch the network
     for k, v in overrides.items():
         setattr(s, k, v)
     return s

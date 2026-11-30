@@ -16,8 +16,9 @@ from typing import Any, Dict, Optional
 
 APP_NAME = "Repost Cleaner"
 APP_ID = "RepostCleaner"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 TIKTOK_HOME = "https://www.tiktok.com/"
+UPDATE_REPO = "BillZxZ-ModeOnAktif/repost-cleaner"   # GitHub Releases source for updates (must be public)
 
 # key -> label shown in the UI. "chromium" is the browser bundled with Playwright.
 BROWSER_CHOICES: Dict[str, str] = {
@@ -103,6 +104,7 @@ class Settings:
     theme: str = "dark"
     # Optional fallback when the profile link cannot be read from the page (a public name, not a secret)
     tiktok_username: str = ""
+    auto_check_updates: bool = True
     # Scan behaviour
     scan_delay_min: float = 1.5
     scan_delay_max: float = 3.0

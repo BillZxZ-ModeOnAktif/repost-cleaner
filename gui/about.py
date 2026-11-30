@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from typing import Optional
 
-from PySide6.QtWidgets import QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
 from config.settings import APP_NAME, APP_VERSION
-from gui.widgets import Card, PageHeader, make_label
+from gui.widgets import Card, PageHeader, make_button, make_label
 
 PRINCIPLES = (
     "<b>You stay in control.</b> You log in yourself; the app never asks for or stores your password and never sends cookies anywhere.<br>"
@@ -23,6 +24,8 @@ LIMITS = (
 
 
 class AboutPage(QWidget):
+    check_requested = Signal()
+
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
         outer = QVBoxLayout(self)
@@ -42,6 +45,16 @@ class AboutPage(QWidget):
         c1.layout_.addWidget(make_label("Principles", "section"))
         c1.layout_.addWidget(make_label(PRINCIPLES, "muted", wrap=True))
         root.addWidget(c1)
+        cu = Card()
+        cu.layout_.addWidget(make_label("Updates", "section"))
+        ur = QHBoxLayout()
+        self.update_btn = make_button("Check for updates")
+        self.update_status = make_label("Only an anonymous request to GitHub is made; nothing about you is sent.", "muted", wrap=True)
+        ur.addWidget(self.update_btn)
+        ur.addWidget(self.update_status, 1)
+        cu.layout_.addLayout(ur)
+        root.addWidget(cu)
+        self.update_btn.clicked.connect(self.check_requested)
         c2 = Card()
         c2.layout_.addWidget(make_label("Limitations", "section"))
         c2.layout_.addWidget(make_label(LIMITS, "muted", wrap=True))
@@ -58,3 +71,6 @@ class AboutPage(QWidget):
         )
         root.addWidget(c3)
         root.addStretch(1)
+
+    def set_update_status(self, text: str) -> None:
+        self.update_status.setText(text)
